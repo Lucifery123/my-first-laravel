@@ -1,0 +1,72 @@
+<?php
+
+use App\Models\User;
+
+test('/hello allows 30 requests per minute then returns 429 with Retry-After', function () {
+    for ($i = 0; $i < 30; $i++) {
+        $this->get('/hello')->assertOk();
+    }
+
+    $this->get('/hello')
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+});
+
+test('profile update allows 10 requests per minute per user then returns 429', function () {
+    $user = User::factory()->create();
+
+    for ($i = 0; $i < 10; $i++) {
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => 'Test User',
+                'email' => $user->email,
+            ])
+            ->assertRedirect(route('profile.edit'));
+    }
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => 'Test User',
+            'email' => $user->email,
+        ])
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+});
+
+test('profile delete allows 10 requests per minute per user then returns 429', function () {
+    $user = User::factory()->create();
+
+    // Wrong password fails validation, so the account is never deleted by this test.
+    for ($i = 0; $i < 10; $i++) {
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'wrong-password'])
+            ->assertStatus(302);
+    }
+
+    $this->actingAs($user)
+        ->delete(route('profile.destroy'), ['password' => 'wrong-password'])
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+
+    expect($user->fresh())->not->toBeNull();
+});
+
+test('profile update limit is per user, so another user is not blocked', function () {
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+
+    for ($i = 0; $i < 10; $i++) {
+        $this->actingAs($first)
+            ->patch(route('profile.update'), [
+                'name' => 'First',
+                'email' => $first->email,
+            ]);
+    }
+
+    $this->actingAs($second)
+        ->patch(route('profile.update'), [
+            'name' => 'Second',
+            'email' => $second->email,
+        ])
+        ->assertRedirect(route('profile.edit'));
+});
