@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -21,5 +23,11 @@ test('new users can register', function () {
     ]);
 
     $this->assertAuthenticated();
+
     $response->assertRedirect(route('dashboard', absolute: false));
+
+    $user = User::where('email', 'test@example.com')->firstOrFail();
+
+    expect(Hash::check('password', $user->password))->toBeTrue();
+    expect($user->password)->not->toBe('password');
 });
