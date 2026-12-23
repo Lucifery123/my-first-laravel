@@ -11,6 +11,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // My First Laravel Route
 Route::get('/hello', function () {
     return 'Hello! Welcome to my first Laravel project!';
-});
+})->middleware('throttle:30,1');
 
 require __DIR__.'/settings.php';
