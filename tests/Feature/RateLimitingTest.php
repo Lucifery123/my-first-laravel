@@ -100,3 +100,71 @@ test('password update allows 5 requests per minute then returns 429', function (
         ->assertStatus(429)
         ->assertHeader('Retry-After');
 });
+
+test('profile updates do not use up the password change limit', function () {
+    $user = User::factory()->create();
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => 'Test User',
+                'email' => $user->email,
+            ])
+            ->assertRedirect(route('profile.edit'));
+    }
+
+    $this->actingAs($user)
+        ->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertStatus(302);
+});
+
+test('profile updates do not use up the account deletion limit', function () {
+    $user = User::factory()->create();
+
+    for ($i = 0; $i < 10; $i++) {
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => 'Test User',
+                'email' => $user->email,
+            ]);
+    }
+
+    $this->actingAs($user)
+        ->delete(route('profile.destroy'), ['password' => 'wrong-password'])
+        ->assertStatus(302);
+});
+
+test('visiting /hello does not use up the profile update limit', function () {
+    $user = User::factory()->create();
+
+    for ($i = 0; $i < 10; $i++) {
+        $this->actingAs($user)->get('/hello')->assertOk();
+    }
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => 'Test User',
+            'email' => $user->email,
+        ])
+        ->assertRedirect(route('profile.edit'));
+});
+
+test('password change allows 6 requests per minute then returns 429', function () {
+    $user = User::factory()->create();
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->actingAs($user)
+            ->put(route('user-password.update'), [])
+            ->assertStatus(302);
+    }
+
+    $this->actingAs($user)
+        ->put(route('user-password.update'), [])
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+});

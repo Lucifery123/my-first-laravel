@@ -10,13 +10,13 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,profile-update:')
         ->name('profile.update');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,profile-delete:')
         ->name('profile.destroy');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
@@ -24,7 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('security.edit');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,password-change:')
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
