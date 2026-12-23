@@ -5,7 +5,9 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -24,10 +26,23 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
-        ]);
+        try {
+            return User::create([
+                'name' => $input['name'],
+                'email' => $input['email'],
+                'password' => $input['password'],
+            ]);
+        } catch (UniqueConstraintViolationException $exception) {
+            // Validation passed, but another request may have registered this email
+            // before our insert ran. Only treat it as a duplicate email when that
+            // email really exists; any other unique violation is re-thrown unchanged.
+            if (! User::query()->where('email', $input['email'])->exists()) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages([
+                'email' => __('The email has already been taken.'),
+            ]);
+        }
     }
 }

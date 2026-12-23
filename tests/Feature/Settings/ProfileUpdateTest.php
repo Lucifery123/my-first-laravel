@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -123,4 +125,76 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+/**
+ * Runs $callback once, just before the first UPDATE of the "users" table.
+ */
+function beforeFirstUserUpdate(Closure $callback): void
+{
+    $fired = false;
+
+    DB::beforeExecuting(function (string $query) use (&$fired, $callback) {
+        if ($fired || ! preg_match('/^\s*update [`"]?users[`"]?\s/i', $query)) {
+            return;
+        }
+
+        $fired = true;
+        $callback();
+    });
+}
+
+test('an email taken by another request during a profile update becomes a validation error', function () {
+    $user = User::factory()->create(['email' => 'original@example.com']);
+
+    // Another request takes the email after validation has passed but before our update runs.
+    beforeFirstUserUpdate(function () {
+        DB::table('users')->insert([
+            'name' => 'Other Request',
+            'email' => 'taken@example.com',
+            'password' => 'x',
+        ]);
+    });
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->patch(route('profile.update'), [
+            'name' => 'Test User',
+            'email' => 'taken@example.com',
+        ])
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHasErrors('email');
+
+    $this->assertDatabaseHas('users', ['id' => $user->id, 'email' => 'original@example.com']);
+    expect(DB::table('users')->where('email', 'taken@example.com')->count())->toBe(1);
+});
+
+test('an unrelated unique violation during a profile update is re-thrown unchanged', function () {
+    $user = User::factory()->create();
+
+    $original = new UniqueConstraintViolationException(
+        'sqlite',
+        'update "users"',
+        [],
+        new Exception('UNIQUE constraint failed: users.some_other_column'),
+    );
+
+    beforeFirstUserUpdate(function () use ($original) {
+        throw $original;
+    });
+
+    $this->withoutExceptionHandling();
+
+    $thrown = null;
+
+    try {
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => 'Test User',
+            'email' => 'unused@example.com',
+        ]);
+    } catch (Throwable $exception) {
+        $thrown = $exception;
+    }
+
+    expect($thrown)->toBe($original);
 });
