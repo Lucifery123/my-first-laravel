@@ -70,3 +70,33 @@ test('profile update limit is per user, so another user is not blocked', functio
         ])
         ->assertRedirect(route('profile.edit'));
 });
+
+test('registration allows 5 requests per minute then returns 429', function () {
+    for ($i = 0; $i < 5; $i++) {
+        expect($this->post('/register', [])->status())->not->toBe(429);
+    }
+
+    $this->post('/register', [])
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+});
+
+test('password email allows 3 requests per minute then returns 429', function () {
+    for ($i = 0; $i < 3; $i++) {
+        expect($this->post('/forgot-password', [])->status())->not->toBe(429);
+    }
+
+    $this->post('/forgot-password', [])
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+});
+
+test('password update allows 5 requests per minute then returns 429', function () {
+    for ($i = 0; $i < 5; $i++) {
+        expect($this->post('/reset-password', [])->status())->not->toBe(429);
+    }
+
+    $this->post('/reset-password', [])
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+});
