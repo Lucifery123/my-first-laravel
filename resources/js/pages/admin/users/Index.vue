@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import ChangeUserRole from '@/components/ChangeUserRole.vue';
 import Heading from '@/components/Heading.vue';
+import PageLinks from '@/components/PageLinks.vue';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/users';
-import type { UserRole } from '@/types';
+import type { Paginated, UserRole } from '@/types';
 
 type ListedUser = {
     id: number;
@@ -16,17 +16,8 @@ type ListedUser = {
     joined: string | null;
 };
 
-type PaginatedUsers = {
-    data: ListedUser[];
-    current_page: number;
-    last_page: number;
-    prev_page_url: string | null;
-    next_page_url: string | null;
-    total: number;
-};
-
 defineProps<{
-    users: PaginatedUsers;
+    users: Paginated<ListedUser>;
 }>();
 
 defineOptions({
@@ -109,24 +100,6 @@ defineOptions({
             </table>
         </div>
 
-        <nav
-            v-if="users.last_page > 1"
-            aria-label="Pagination"
-            class="flex items-center justify-between gap-4 text-sm"
-        >
-            <Button v-if="users.prev_page_url" variant="outline" as-child>
-                <Link :href="users.prev_page_url">Previous</Link>
-            </Button>
-            <Button v-else variant="outline" disabled>Previous</Button>
-
-            <span class="text-muted-foreground">
-                Page {{ users.current_page }} of {{ users.last_page }}
-            </span>
-
-            <Button v-if="users.next_page_url" variant="outline" as-child>
-                <Link :href="users.next_page_url">Next</Link>
-            </Button>
-            <Button v-else variant="outline" disabled>Next</Button>
-        </nav>
+        <PageLinks :page="users" />
     </div>
 </template>

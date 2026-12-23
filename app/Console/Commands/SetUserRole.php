@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\ChangeUserRole;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -28,7 +29,7 @@ class SetUserRole extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(ChangeUserRole $changeUserRole): int
     {
         $role = UserRole::tryFrom((string) $this->argument('role'));
 
@@ -46,9 +47,7 @@ class SetUserRole extends Command
             return self::FAILURE;
         }
 
-        // "role" is deliberately not mass assignable, so it is set directly.
-        $user->role = $role;
-        $user->save();
+        $changeUserRole->handle($user, $role);
 
         $this->info("{$user->email} now has the role: {$role->value}.");
 

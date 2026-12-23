@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\RoleChangeController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::patch('users/{user}/role', [UserController::class, 'updateRole'])
             ->middleware('throttle:6,1,role-change:')
             ->name('users.role.update');
+        Route::get('role-changes', [RoleChangeController::class, 'index'])->name('role-changes.index');
     });
 
 // My First Laravel Route

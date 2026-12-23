@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid, Users } from '@lucide/vue';
+import { BookOpen, FolderGit2, History, LayoutGrid, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
@@ -16,6 +16,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as roleChanges } from '@/routes/admin/role-changes';
 import { index as adminUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 
@@ -29,7 +30,10 @@ const mainNavItems = computed<NavItem[]>(() => [
     },
     // Hiding the link is only for convenience; the server enforces access.
     ...(page.props.auth.user?.role === 'admin'
-        ? [{ title: 'Users', href: adminUsers(), icon: Users }]
+        ? [
+              { title: 'Users', href: adminUsers(), icon: Users },
+              { title: 'Role history', href: roleChanges(), icon: History },
+          ]
         : []),
 ]);
 
