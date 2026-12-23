@@ -14,6 +14,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::patch('users/{user}/role', [UserController::class, 'updateRole'])
+            ->middleware('throttle:6,1,role-change:')
+            ->name('users.role.update');
     });
 
 // My First Laravel Route

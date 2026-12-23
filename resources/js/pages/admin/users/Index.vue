@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import ChangeUserRole from '@/components/ChangeUserRole.vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,6 +65,9 @@ defineOptions({
                         <th scope="col" class="px-4 py-3 font-medium">
                             Joined
                         </th>
+                        <th scope="col" class="px-4 py-3 font-medium">
+                            Actions
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -90,6 +94,15 @@ defineOptions({
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             {{ user.joined ?? '-' }}
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span
+                                v-if="user.id === $page.props.auth.user.id"
+                                class="text-muted-foreground"
+                            >
+                                You
+                            </span>
+                            <ChangeUserRole v-else :user="user" />
                         </td>
                     </tr>
                 </tbody>
